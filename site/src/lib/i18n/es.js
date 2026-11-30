@@ -423,7 +423,7 @@ export default {
   "privacy.always.text": "Estos servicios son necesarios para mostrar el sitio y leer la blockchain. Ven tu dirección IP.",
   "privacy.always.host": "OVH aloja el sitio y puede conservar registros técnicos.",
   "privacy.always.rpc": "PublicNode transmite las lecturas de la blockchain Polygon.",
-  "privacy.always.images": "La pasarela IPFS (ipfs.io) o Arweave sirve las imágenes de las obras.",
+  "privacy.always.images": "Una pasarela IPFS pública (Filebase o, si falla, Pinata y luego ipfs.io) o Arweave sirve las imágenes de las obras.",
   "privacy.consent.title": "Solo con tu consentimiento",
   "privacy.consent.text": "Estos servicios solo se cargan si aceptas. Tu consentimiento se conserva seis meses y puedes retirarlo aquí en cualquier momento.",
   "privacy.consent.reown": "Reown proporciona la ventana de conexión y la cuenta por correo. Recibe tu dirección IP, tu dirección de cartera, tu correo si creas una cuenta, y carga sus fuentes. Consulta su política en reown.com/privacy-policy.",

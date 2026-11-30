@@ -9,6 +9,7 @@ import { chain, chainId, contractAddress, sourceUrl } from "./config.js";
 import { publicClient, read } from "./contract.js";
 import { LANGUAGES, formatNumber, lang, setLanguage, t, translateDocument } from "./i18n.js";
 import { addressUrl, errorMessage, shortAddress } from "./util.js";
+import "./gateway-fallback.js";
 import { hasConsent, onConsentNeeded, setConsent } from "./consent.js";
 import { account, connect, disconnect, isEmailAccount, onAccountChange, openAccount, walletServicesExist } from "./wallet.js";
 

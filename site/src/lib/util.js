@@ -1,5 +1,5 @@
 // Formatting, URI resolution and the client-side mirror of the contract's scheduling rules. No DOM access.
-import { arweaveGateway, explorer, ipfsGateway } from "./config.js";
+import { arweaveGateway, explorer, ipfsGateway, ipfsGateways } from "./config.js";
 import { hasKey, lang, t } from "./i18n.js";
 
 export const DAY = 86400;
@@ -12,6 +12,12 @@ export function resolveUri(uri) {
   if (uri.startsWith("ipfs://")) return ipfsGateway + uri.slice("ipfs://".length).replace(/^ipfs\//, "");
   if (uri.startsWith("ar://")) return arweaveGateway + uri.slice("ar://".length);
   return uri;
+}
+
+/** The same IPFS content on the next gateway, or null when the URL is not on a gateway or none is left. */
+export function nextGatewayUrl(url, gateways = ipfsGateways) {
+  const i = gateways.findIndex((g) => url.startsWith(g));
+  return i >= 0 && i + 1 < gateways.length ? gateways[i + 1] + url.slice(gateways[i].length) : null;
 }
 
 /** Short display form of a URI: data: URIs show their size, long URIs are cut in the middle. */

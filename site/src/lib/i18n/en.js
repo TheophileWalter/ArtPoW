@@ -433,7 +433,7 @@ export default {
   "privacy.always.text": "These services are needed to show the site and read the blockchain. They see your IP address.",
   "privacy.always.host": "OVH hosts the site and may keep technical logs.",
   "privacy.always.rpc": "PublicNode carries reads of the Polygon blockchain.",
-  "privacy.always.images": "The IPFS gateway (ipfs.io) or Arweave serves the images of the works.",
+  "privacy.always.images": "A public IPFS gateway (Filebase, or as a fallback Pinata then ipfs.io) or Arweave serves the images of the works.",
   "privacy.consent.title": "Only with your consent",
   "privacy.consent.text": "These services load only if you accept. Your consent is kept for six months and you can withdraw it here at any time.",
   "privacy.consent.reown": "Reown provides the connection window and the email account. It receives your IP address, your wallet address, your email if you create an account, and loads its fonts. See its policy at reown.com/privacy-policy.",

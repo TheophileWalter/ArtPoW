@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { valueAt } from "../src/lib/chart.js";
 import { aimTarget, decodeDataJson, leadingZeroBits } from "../src/lib/contract.js";
-import { DAY, createCountdown, isJsonSafe, monthLabel, resolveUri, validateSchedule } from "../src/lib/util.js";
+import { ipfsGateway } from "../src/lib/config.js";
+import { DAY, createCountdown, isJsonSafe, monthLabel, nextGatewayUrl, resolveUri, validateSchedule } from "../src/lib/util.js";
 
 const NOW = 2_000_000_000;
 const content = (over = {}) => ({
@@ -47,8 +48,8 @@ test("isJsonSafe matches the contract check", () => {
 });
 
 test("resolveUri", () => {
-  assert.equal(resolveUri("ipfs://bafy/1.png"), "https://ipfs.io/ipfs/bafy/1.png");
-  assert.equal(resolveUri("ipfs://ipfs/bafy"), "https://ipfs.io/ipfs/bafy");
+  assert.equal(resolveUri("ipfs://bafy/1.png"), `${ipfsGateway}bafy/1.png`);
+  assert.equal(resolveUri("ipfs://ipfs/bafy"), `${ipfsGateway}bafy`);
   assert.equal(resolveUri("ar://abc"), "https://arweave.net/abc");
   assert.equal(resolveUri("https://x.org/a.png"), "https://x.org/a.png");
   assert.equal(resolveUri("data:image/png;base64,AA"), "data:image/png;base64,AA");
@@ -112,4 +113,11 @@ test("a chart's value follows the line between its points", () => {
   // A vertical step of a staircase series: the higher point is reached exactly at its x.
   assert.equal(valueAt([[0, 0], [1, 0], [1, 1], [2, 1]], 1), 0);
   assert.equal(valueAt([[0, 0], [1, 0], [1, 1], [2, 1]], 1.5), 1);
+});
+
+test("a failed IPFS image moves to the next gateway, then stops", () => {
+  const gateways = ["https://a.io/ipfs/", "https://b.io/ipfs/"];
+  assert.equal(nextGatewayUrl("https://a.io/ipfs/bafy/1.png", gateways), "https://b.io/ipfs/bafy/1.png");
+  assert.equal(nextGatewayUrl("https://b.io/ipfs/bafy/1.png", gateways), null);
+  assert.equal(nextGatewayUrl("https://arweave.net/abc", gateways), null);
 });

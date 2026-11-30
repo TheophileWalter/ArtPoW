@@ -19,7 +19,11 @@ export const contractAddress = read("VITE_CONTRACT", "0x000000000000000000000000
 export const rpcUrl = read("VITE_RPC_URL") || DEFAULT_RPC[chainId] || chain.rpcUrls.default.http[0];
 export const deployBlock = BigInt(read("VITE_DEPLOY_BLOCK", "0") || "0");
 export const walletConnectProjectId = read("VITE_WALLETCONNECT_PROJECT_ID");
-export const ipfsGateway = read("VITE_IPFS_GATEWAY", "https://ipfs.io/ipfs/");
+// Public IPFS gateways, tried in this order when an image fails to load. ipfs.io and dweb.link often answer 429
+// (too many requests) to browsers, which Firefox reports as a Cross-Origin-Resource-Policy block.
+const IPFS_FALLBACKS = ["https://ipfs.filebase.io/ipfs/", "https://gateway.pinata.cloud/ipfs/", "https://ipfs.io/ipfs/"];
+export const ipfsGateways = [...new Set([read("VITE_IPFS_GATEWAY"), ...IPFS_FALLBACKS].filter(Boolean))];
+export const ipfsGateway = ipfsGateways[0];
 export const arweaveGateway = read("VITE_ARWEAVE_GATEWAY", "https://arweave.net/");
 export const explorer = chain.blockExplorers?.default?.url ?? "";
 /** ArtPoW relay, which sends claims and pays their gas. Without one, the mining page only offers the wallet. */
