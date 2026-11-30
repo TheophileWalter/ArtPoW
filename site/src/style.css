@@ -116,10 +116,7 @@ code, .mono { font-family: var(--mono); font-size: 0.88em; overflow-wrap: anywhe
 }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
 .brand:hover { text-decoration: none; }
-.brand .logo {
-  width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center;
-  background: var(--grad); color: var(--on-accent); font-family: var(--mono); font-size: 0.8rem; font-weight: 700;
-}
+.brand .logo { width: 30px; height: 30px; display: block; }
 .nav { display: flex; gap: 2px; flex: 1; }
 .nav a { padding: 7px 12px; border-radius: 8px; color: var(--muted); font-size: 0.95rem; }
 .nav a:hover { color: var(--text); background: var(--surface); text-decoration: none; }
@@ -315,7 +312,7 @@ details.card > .body { padding: 0 22px 22px; }
 @media (max-width: 480px) {
   .site-header { padding: 10px 12px; gap: 8px; }
   .brand { font-size: 0.95rem; gap: 8px; }
-  .brand .logo { width: 26px; height: 26px; font-size: 0.72rem; }
+  .brand .logo { width: 26px; height: 26px; }
   .header-right { gap: 6px; }
   .wallet { padding: 9px 10px; font-size: 0.8rem; }
   .theme-toggle, .menu-toggle { padding: 7px 9px; }

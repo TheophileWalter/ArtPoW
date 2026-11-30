@@ -98,7 +98,7 @@ export function initLayout(active) {
   const header = h(
     "header",
     { class: "site-header" },
-    h("a", { href: "./", class: "brand" }, h("span", { class: "logo" }, "0x"), "ArtPoW"),
+    h("a", { href: "./", class: "brand" }, h("img", { class: "logo", src: "./favicon.svg", alt: "", width: 30, height: 30 }), "ArtPoW"),
     nav,
     h("div", { class: "header-right" }, h("span", { class: "badge network" }, h("span", { class: "dot" }), chain.name), langSelect, themeButton, walletButton, menuButton),
   );
