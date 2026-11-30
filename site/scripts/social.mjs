@@ -1,6 +1,7 @@
 // Vite plugin: writes each public page's title, description, Open Graph and Twitter tags into its HTML, because
 // social networks read the HTML without running JavaScript. They need absolute URLs, unlike the rest of the build.
-// Their text is in English, the site's default language. docs/brand/social.html is the source of social.png.
+// Their text is in English, the site's default language. The source of social.png, brand/social.html, is in the
+// private artpow-tools repository.
 import en from "../src/lib/i18n/en.js";
 
 const SITE = "https://artpow.org";
