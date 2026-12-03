@@ -16,7 +16,11 @@ function artwork(m) {
   return h(
     "div",
     { class: "art-frame" },
-    h("img", { class: "artwork", src: resolveUri(m.content.image), alt: m.content.label }),
+    h(
+      "a",
+      { class: "art-link", href: m.status === "active" ? "mine" : "gallery", title: t(m.status === "active" ? "home.mineCta" : "home.gallery") },
+      h("img", { class: "artwork", src: resolveUri(m.content.image), alt: m.content.label }),
+    ),
     h(
       "div",
       { class: "art-caption" },

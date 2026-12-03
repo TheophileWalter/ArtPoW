@@ -214,6 +214,8 @@ input:disabled, select:disabled { opacity: 0.6; }
      artwork's own prefers-color-scheme rules and system colors: always show it as the artist made it. */
   color-scheme: light;
 }
+.art-link { position: relative; z-index: 1; display: block; border-radius: var(--radius); transition: transform 0.15s; }
+.art-link:hover { transform: translateY(-2px); }
 .art-caption {
   position: relative; z-index: 1; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   margin-top: 12px; font-family: var(--mono); font-size: 0.82rem; color: var(--muted);
