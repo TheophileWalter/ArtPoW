@@ -67,7 +67,7 @@ async function load() {
     const seconds = expectedHashes(target) / TYPICAL_BROWSER_HASHRATE;
     statusBlock = h(
       "div",
-      {},
+      { class: "home-status" },
       h(
         "div",
         { class: "stats" },
@@ -87,10 +87,10 @@ async function load() {
     app,
     h(
       "section",
-      { class: "hero" },
+      { class: "hero home-hero" },
       h(
         "div",
-        {},
+        { class: "home-intro" },
         h("div", { class: "chips" }, h("span", { class: "badge" }, h("span", { class: "dot" }), t("home.chip.free")), h("span", { class: "badge" }, t("home.chip.pow")), h("span", { class: "badge" }, t("home.chip.royalties")), h("span", { class: "badge" }, t("home.chip.open"))),
         h("h1", {}, t("home.title1"), h("br"), h("span", { class: "gradient-text" }, t("home.title2"))),
         h("p", { class: "lead" }, t("home.lead")),
