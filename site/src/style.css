@@ -466,6 +466,7 @@ button.small, .button.small { padding: 7px 10px; font-size: 0.8rem; }
 /* Gallery: the connected wallet's tokens */
 .mine-title { display: flex; align-items: center; gap: 10px; margin: 24px 0 12px; }
 .mine-empty { margin-top: 16px; }
+.mine-section { scroll-margin-top: 80px; }
 .token-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; }
 .token-card { padding: 10px; display: grid; gap: 10px; transition: border-color 0.2s, transform 0.2s; }
 .token-card.clickable { cursor: pointer; }

@@ -3,12 +3,12 @@ import { Edition, getAllMonths, getToken, getTokensData, getTokensOf, read } fro
 import { formatNumber, t, tn } from "../lib/i18n.js";
 import { h, initLayout, notify, render } from "../lib/layout.js";
 import { addressUrl, errorMessage, formatDate, resolveUri, shortAddress } from "../lib/util.js";
-import { account } from "../lib/wallet.js";
+import { account, onAccountChange } from "../lib/wallet.js";
 
 initLayout("gallery");
 const app = document.getElementById("app");
 const viewer = h("div", { id: "viewer", style: "margin-top:20px" });
-const mine = h("div", {});
+const mine = h("div", { class: "mine-section" });
 let months = [];
 
 function monthCard(m) {
@@ -129,11 +129,13 @@ const editionLabel = (data) =>
     : Number(data.edition) === Edition.TeamProof ? t("gallery.edition.team")
       : `#${data.number}`;
 
-/** Small card of a token in "My tokens": the month's artwork, the token id, the month and the edition. */
+/** Small card of a token in "My artworks": the month's artwork, the token id, the month and the edition. */
 function tokenCard(id, data) {
   const m = months[Number(data.month) - 1];
   // The id comes second: it also counts the proofs, so it differs from the edition number.
-  const edition = editionLabel(data);
+  // Like the NFT's name, a mined token shows the month's total once the month has closed.
+  const mined = Number(data.edition) === Edition.Mined;
+  const edition = mined && m?.closed ? `${editionLabel(data)} / ${formatNumber(m.minted)}` : editionLabel(data);
   const open = () => showToken(id);
   return h(
     "div",
@@ -173,6 +175,25 @@ async function findMine() {
   }
 }
 
+/** "My artworks" asked by the address (#mine, the link of the wallet dialog): lists them once the wallet is known. */
+function mineFromHash() {
+  if (location.hash !== "#mine") return;
+  // Cleared so that the same link works again from this page.
+  history.replaceState(null, "", location.pathname + location.search);
+  mine.scrollIntoView({ behavior: "smooth" });
+  if (account().address) return findMine();
+  // The page may have just loaded, with the wallet of the previous visit still being restored: wait a little for it.
+  render(mine, h("p", { class: "muted" }, t("gallery.scanning")));
+  const done = () => {
+    clearTimeout(timer);
+    stop();
+    render(mine);
+    findMine();
+  };
+  const stop = onAccountChange((a) => a.address && done());
+  const timer = setTimeout(done, 4000);
+}
+
 async function load() {
   let total;
   try {
@@ -203,6 +224,8 @@ async function load() {
   );
   const fromHash = /token=(\d+)/.exec(location.hash);
   const monthHash = /month=(\d+)/.exec(location.hash);
+  mineFromHash();
+  window.addEventListener("hashchange", mineFromHash);
   if (fromHash) showToken(Number(fromHash[1]));
   else if (monthHash && months[Number(monthHash[1]) - 1]) showMonth(months[Number(monthHash[1]) - 1]);
 }

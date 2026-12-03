@@ -209,7 +209,8 @@ function walletDialog() {
       "div",
       { class: "actions" },
       h("a", { class: "button secondary", href: addressUrl(a.address), target: "_blank", rel: "noopener" }, t("wallet.explorer")),
-      contractAddress !== zeroAddress ? h("a", { class: "button secondary", href: "gallery" }, t("wallet.myTokens")) : null,
+      // The gallery lists them on arrival; closed here for when the gallery is already the current page.
+      contractAddress !== zeroAddress ? h("a", { class: "button secondary", href: "gallery#mine", onclick: close }, t("wallet.myTokens")) : null,
       // Closed first: this modal dialog would otherwise stay on top of Reown's window.
       isEmailAccount() ? h("button", { type: "button", class: "secondary", onclick: () => { close(); openAccount(); } }, t("wallet.manage")) : null,
       disconnectButton,
