@@ -506,3 +506,41 @@ p[hidden] { display: none; }
 .month-stats-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .month-stats-head h3 { margin: 0; }
 .month-stats h4 { margin: 20px 0 4px; font-size: 0.95rem; }
+
+/* Game played while mining: a wall of rock over the artwork */
+.rock-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.rock-text { display: grid; gap: 2px; flex: 1 1 260px; }
+.rock-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.rock-bar [hidden] { display: none; }
+.rock-score { font-family: var(--mono); font-size: 0.85rem; }
+.rock-stage { position: relative; width: min(100%, 360px); margin: 0 auto; }
+.rock-stage canvas:not(.rock-pick) {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; display: block; border-radius: var(--radius); cursor: none;
+  image-rendering: pixelated; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.rock-stage canvas[hidden] { display: none; }
+.rock-stage canvas:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
+/* The pickaxe: at rest its tip is on the block aimed at; a swing raises it and brings it back down there. */
+.rock-pick {
+  position: absolute; z-index: 4; left: 0; top: 0; width: 48px; height: 48px; pointer-events: none;
+  image-rendering: pixelated; transform-origin: 8% 90%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
+}
+.rock-pick.swing { animation: rock-swing 0.25s; }
+@keyframes rock-swing {
+  0% { transform: rotate(0deg); animation-timing-function: ease-out; }
+  30% { transform: rotate(-48deg); animation-timing-function: ease-in; }
+  42% { transform: rotate(0deg); }
+  52% { transform: rotate(4deg); animation-timing-function: ease-out; }
+  100% { transform: rotate(0deg); }
+}
+@media (prefers-reduced-motion: reduce) { .rock-pick.swing { animation: none; } }
+/* The rock and the artwork found in one of its blocks: the layer zooms in on that block at the end. */
+.rock-layer { position: absolute; inset: 0; z-index: 2; transform-origin: 0 0; }
+.rock-layer[hidden] { display: none; }
+.rock-zooming { overflow: hidden; border-radius: var(--radius); }
+.rock-nugget {
+  position: absolute; z-index: 3; width: 12.5%; height: 12.5%; object-fit: contain; display: block; background: var(--surface-2);
+  color-scheme: light; box-shadow: 0 0 0 2px #fff, 0 0 14px 4px var(--cyan); transition: box-shadow 0.8s;
+}
+.rock-nugget[hidden] { display: none; }
+.rock-nugget.rock-zoomed { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; }

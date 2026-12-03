@@ -7,6 +7,7 @@ import { formatNumber, lang, t, tn } from "../lib/i18n.js";
 import { h, initLayout, notify, render } from "../lib/layout.js";
 import { Miner } from "../lib/miner.js";
 import { submitClaim, waitForClaim } from "../lib/relay.js";
+import { createRockGame } from "../lib/rock-game.js";
 import { createCountdown, errorMessage, errorName, formatDate, formatDuration, formatHashes, resolveUri, shortAddress, txUrl } from "../lib/util.js";
 import { hasConsent, setConsent } from "../lib/consent.js";
 import { account, connect, isEmailAccount, onAccountChange, openAccount, walletServicesExist, write } from "../lib/wallet.js";
@@ -56,6 +57,10 @@ const progressText = h(
   Object.entries(progressValues).map(([key, value]) => h("div", { class: "stat" }, value, h("div", { class: "label" }, t(`mine.progress.${key}`)))),
 );
 const closesSoon = h("p", { class: "muted", hidden: true }, t("mine.closesSoon"));
+// The game played while mining (see rock-game.js). In a card of its own: the miner's card goes away once the proof
+// is found, which is when the game shows the artwork.
+const gameBox = h("div", { class: "card", style: "margin-top:24px", hidden: true });
+let game = null;
 const resultBox = h("div", {});
 const recipientRow = h("div", {});
 const minerCard = h("div", { class: "card", style: "margin-top:24px" });
@@ -115,6 +120,7 @@ const choice = (title, text, onclick) =>
 
 function setRoute(route) {
   if (state.miner?.running) stopMining();
+  leaveGame();
   state.route = route;
   state.proof = null;
   state.formDone = false;
@@ -239,9 +245,24 @@ async function startMining() {
   recipientInput.disabled = true;
   threadsSelect.disabled = true;
   state.poll = setInterval(refreshTarget, 15_000);
+  game?.stop();
+  game = createRockGame({ image: resolveUri(state.month.content.image), label: state.month.content.label });
+  render(gameBox, game.element);
+  gameBox.hidden = false;
+  gameBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
-function stopMining() {
+function leaveGame() {
+  game?.stop();
+  game = null;
+  render(gameBox);
+  gameBox.hidden = true;
+}
+
+/** `found`: the proof is there, so the game ends on the artwork; otherwise the game goes away. */
+function stopMining(found = false) {
+  if (found) game?.reveal();
+  else leaveGame();
   state.miner?.stop();
   clearInterval(state.poll);
   startButton.textContent = t("mine.start");
@@ -295,7 +316,7 @@ async function onFound({ nonce, hash }) {
   // Check against the target right now: other claims may have made it harder since mining started.
   const target = await read("currentTarget", [BigInt(state.month.month)]);
   if (hash >= target || state.proof) return;
-  stopMining();
+  stopMining(true);
   state.proof = { month: state.month.month, recipient: state.recipient, nonce, hash };
   saveProof(state.proof);
   // Through the relay there is nothing to sign or decide, and every claim that gets in first makes the proof weaker.
@@ -458,6 +479,7 @@ onAccountChange((a) => {
   if (state.route === "account") {
     // Signed in, out or as someone else: the proof and the field follow the account.
     if (state.miner?.running) stopMining();
+    leaveGame();
     state.proof = null;
     state.formDone = false;
     render(resultBox);
@@ -500,6 +522,7 @@ render(
   // What to do comes first: nobody should have to scroll past the artwork to find where to start.
   guideBox,
   minerCard,
+  gameBox,
   resultBox,
   monthBox,
 );

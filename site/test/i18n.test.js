@@ -20,6 +20,7 @@ test("every key used by the public pages exists in English", () => {
   const files = [
     ...readdirSync(new URL("../src/pages/", import.meta.url)).map((f) => `../src/pages/${f}`),
     "../src/lib/layout.js",
+    "../src/lib/rock-game.js",
     "../src/lib/util.js",
     "../src/lib/wallet.js",
   ];
