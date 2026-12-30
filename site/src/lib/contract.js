@@ -1,7 +1,7 @@
 // Read access to ArtPoW, independent of any wallet. Pure logic: usable in the browser and in Node tests.
 import { createPublicClient, decodeEventLog, http } from "viem";
 import abi from "./abi.json" with { type: "json" };
-import { chain, contractAddress, rpcUrl } from "./config.js";
+import { chain, contractAddress, logsRpcUrl, rpcUrl } from "./config.js";
 
 export { abi };
 export const ADMIN_ROLE = "0x0000000000000000000000000000000000000000000000000000000000000000";
@@ -9,6 +9,8 @@ export const Edition = { Mined: 0, ArtistProof: 1, TeamProof: 2 };
 export const TWO_256 = 1n << 256n;
 
 export const publicClient = createPublicClient({ chain, transport: http(rpcUrl) });
+/** Client for event logs over wide block ranges (statistics), or null: the default client is then used. */
+export const logsClient = logsRpcUrl ? createPublicClient({ chain, transport: http(logsRpcUrl) }) : null;
 const nft = { address: contractAddress, abi };
 
 export const read = (functionName, args = []) => publicClient.readContract({ ...nft, functionName, args });

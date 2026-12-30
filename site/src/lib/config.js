@@ -17,6 +17,13 @@ if (!chain) throw new Error(`Unsupported VITE_CHAIN_ID ${chainId}`);
 
 export const contractAddress = read("VITE_CONTRACT", "0x0000000000000000000000000000000000000000");
 export const rpcUrl = read("VITE_RPC_URL") || DEFAULT_RPC[chainId] || chain.rpcUrls.default.http[0];
+// Endpoints that serve eth_getLogs over the whole history in wide block ranges, for the statistics page: publicnode
+// refuses more than 1000 blocks per request and no longer serves old logs.
+const DEFAULT_LOGS_RPC = {
+  137: "https://polygon.gateway.tenderly.co",
+  80002: "https://polygon-amoy.gateway.tenderly.co",
+};
+export const logsRpcUrl = read("VITE_LOGS_RPC_URL") || (read("VITE_RPC_URL") ? "" : DEFAULT_LOGS_RPC[chainId]) || "";
 export const deployBlock = BigInt(read("VITE_DEPLOY_BLOCK", "0") || "0");
 export const walletConnectProjectId = read("VITE_WALLETCONNECT_PROJECT_ID");
 // Public IPFS gateways, tried in this order when an image fails to load. ipfs.io and dweb.link often answer 429

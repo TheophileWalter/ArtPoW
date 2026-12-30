@@ -39,6 +39,8 @@ Copy `.env.example` to `.env`:
 - `VITE_CHAIN_ID`: `137` (Polygon), `80002` (Amoy testnet) or `31337` (local Anvil node);
 - `VITE_CONTRACT`: address of the deployed contract;
 - `VITE_RPC_URL` (optional): RPC endpoint for reads; the network's public endpoint by default;
+- `VITE_LOGS_RPC_URL` (optional): RPC endpoint for the event logs of the statistics page, which must accept
+  `eth_getLogs` over 100 000 blocks of any age; Tenderly's public gateway by default, or `VITE_RPC_URL` when set;
 - `VITE_DEPLOY_BLOCK` (optional): deployment block, shown on the deployment page (no longer needed to list tokens);
 - `VITE_WALLETCONNECT_PROJECT_ID`: Reown (WalletConnect) project id, free at <https://dashboard.reown.com>.
   With it, the connection modal offers mobile wallets through a QR code as well as browser wallets; without it,

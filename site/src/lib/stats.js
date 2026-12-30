@@ -1,24 +1,34 @@
 // Data of the statistics page, read from the contract and its events. Difficulty follows the token attribute:
 // type(uint256).max / target, i.e. the expected number of hashes. Claim times come from the Claimed events, scanned
-// in ranges the public RPC accepts; closed months are cached in the browser (they can no longer change).
+// in ranges the public RPC accepts; what was scanned is kept in the browser, so only new blocks are read again.
 import { contractAddress, deployBlock } from "./config.js";
-import { Edition, abi, getAllMonths, getTokensData, publicClient, read } from "./contract.js";
+import { Edition, abi, getAllMonths, getTokensData, logsClient, publicClient, read } from "./contract.js";
 
 export const FLOOR = 2 ** 28;
 export const TARGET_PER_MONTH = 1000;
 const MAX_UINT = 2n ** 256n - 1n;
-const LOG_RANGE = 10_000n; // eth_getLogs block range accepted by public Polygon RPCs
+// eth_getLogs block ranges. Event logs are read from the logs RPC (config.js), which serves the whole history in
+// wide ranges. The default RPC is the fallback: its nodes refuse more than 1000 blocks ("block range exceeds
+// configured limit"), limit the request rate and no longer serve logs older than about two million blocks.
+const LOGS_RANGE = 100_000n;
+const NARROW_RANGE = 1_000n;
+const LOGS_GIVE_UP = 2; // failures in a row after which the logs RPC is left alone
 const PARALLEL = 4;
-// The public RPC balances requests across nodes that can lag a few blocks behind the newest one: stay behind the
-// head, and retry a failed request once.
+const SCAN_VERSION = 2;
+const RESCAN = 64; // blocks read again when a saved scan resumes
+// The public RPC balances requests across nodes that can lag a few blocks behind the newest one, and limits the
+// request rate: stay behind the head, and retry a failed request a few times, waiting longer each time.
 const HEAD_MARGIN = 8n;
+const RETRY_DELAYS = [1000, 2500, 5000];
 const retry = async (f) => {
-  try {
-    return await f();
-  } catch {
-    await new Promise((r) => setTimeout(r, 1500));
-    return f();
+  for (const delay of RETRY_DELAYS) {
+    try {
+      return await f();
+    } catch {
+      await new Promise((r) => setTimeout(r, delay));
+    }
   }
+  return f();
 };
 const claimedEvent = abi.find((e) => e.type === "event" && e.name === "Claimed");
 
@@ -96,50 +106,90 @@ async function blockAtTime(time, lo, hi) {
 }
 
 const cacheKey = (month) => `artpow-claims:${publicClient.chain.id}:${contractAddress}:${month}`;
+const loadScan = (month) => {
+  try {
+    return JSON.parse(localStorage.getItem(cacheKey(month)) || "null");
+  } catch {
+    return null; // no storage: scan again
+  }
+};
+const saveScan = (month, scan) => {
+  try {
+    localStorage.setItem(cacheKey(month), JSON.stringify(scan));
+  } catch {
+    // full or blocked storage: the scan is simply repeated next time
+  }
+};
+
+let logsFailed = 0;
+
+/** Claimed logs of a month between two blocks (at most LOGS_RANGE apart), in as few requests as the RPCs allow. */
+async function claimLogs(month, fromBlock, toBlock) {
+  const get = (client, from, to) => client.getLogs({ address: contractAddress, event: claimedEvent, args: { month: BigInt(month) }, fromBlock: from, toBlock: to });
+  if (logsClient && logsFailed < LOGS_GIVE_UP) {
+    try {
+      const logs = await get(logsClient, fromBlock, toBlock);
+      logsFailed = 0;
+      return logs;
+    } catch {
+      logsFailed++;
+    }
+  }
+  const logs = [];
+  for (let from = fromBlock; from <= toBlock; from += NARROW_RANGE) {
+    const to = from + NARROW_RANGE - 1n > toBlock ? toBlock : from + NARROW_RANGE - 1n;
+    logs.push(...(await retry(() => get(publicClient, from, to))));
+  }
+  return logs;
+}
+
+/** Claim times interpolated from the block numbers between two blocks of known time. */
+function timesOf(first, last, claims) {
+  const span = last.number - first.number || 1;
+  const timeOf = (block) => first.time + ((last.time - first.time) * (block - first.number)) / span;
+  return claims.map((c) => ({ number: c.number, time: Math.round(timeOf(c.block)) })).sort((a, b) => a.number - b.number);
+}
 
 /**
  * Claim times of a month: [{ number, time }], sorted. Scans the Claimed events of the month's block range; times
  * are interpolated from the block numbers between the range's two ends (Polygon blocks are regular, so the error is
- * a few seconds). `onProgress(done, total)` reports the scanned share.
+ * a few seconds). The scan is saved in the browser as it advances ({ v, first, last, scannedTo, claims, complete }),
+ * so a later visit only asks the RPC for the blocks it has not read yet, and nothing at all for a closed month.
+ * `onProgress(done, total)` reports the scanned share of what was left to read.
  */
 export async function claimTimes(month, onProgress = () => {}) {
-  if (month.status === "closed") {
-    try {
-      const cached = JSON.parse(localStorage.getItem(cacheKey(month.month)) || "null");
-      if (cached) return cached;
-    } catch {
-      // no storage: scan again
-    }
-  }
+  const cached = loadScan(month.month);
+  if (Array.isArray(cached)) return cached; // former format: the final claim times of a closed month
+  const scan = cached?.v === SCAN_VERSION ? cached : null;
+  if (scan?.complete) return timesOf(scan.first, scan.last, scan.claims);
+
   const latest = await retry(async () => publicClient.getBlock({ blockNumber: (await publicClient.getBlockNumber()) - HEAD_MARGIN }));
   const now = Number(latest.timestamp);
   if (now < Number(month.start)) return [];
-  const first = await blockAtTime(Number(month.start), deployBlock || 1n, latest.number);
-  const last = now >= Number(month.end) ? await blockAtTime(Number(month.end), first.number, latest.number) : { number: latest.number, time: now };
+  const plain = (b) => ({ number: Number(b.number), time: b.time });
+  const first = scan?.first ?? plain(await blockAtTime(Number(month.start), deployBlock || 1n, latest.number));
+  const ended = now >= Number(month.end);
+  const last = ended ? plain(await blockAtTime(Number(month.end), BigInt(first.number), latest.number)) : { number: Number(latest.number), time: now };
+
+  // Resume a little before the last block read, in case the chain reorganised since; claims are keyed by number.
+  const claims = new Map((scan?.claims ?? []).map((c) => [c.number, c.block]));
+  const resume = scan ? Math.max(first.number, scan.scannedTo + 1 - RESCAN) : first.number;
+  const end = BigInt(last.number);
   const ranges = [];
-  for (let from = first.number; from <= last.number; from += LOG_RANGE) ranges.push([from, from + LOG_RANGE - 1n > last.number ? last.number : from + LOG_RANGE - 1n]);
-  const logs = [];
+  for (let from = BigInt(resume); from <= end; from += LOGS_RANGE) ranges.push([from, from + LOGS_RANGE - 1n > end ? end : from + LOGS_RANGE - 1n]);
+  const state = (scannedTo, complete) => ({ v: SCAN_VERSION, first, last, scannedTo, claims: [...claims].map(([number, block]) => ({ number, block })), complete });
   let done = 0;
   for (let i = 0; i < ranges.length; i += PARALLEL) {
-    const part = await Promise.all(
-      ranges.slice(i, i + PARALLEL).map(([fromBlock, toBlock]) =>
-        retry(() => publicClient.getLogs({ address: contractAddress, event: claimedEvent, args: { month: BigInt(month.month) }, fromBlock, toBlock }))),
-    );
-    part.forEach((l) => logs.push(...l));
+    const round = ranges.slice(i, i + PARALLEL);
+    const part = await Promise.all(round.map(([fromBlock, toBlock]) => claimLogs(month.month, fromBlock, toBlock)));
+    part.flat().forEach((l) => claims.set(Number(l.args.number), Number(l.blockNumber)));
     done += part.length;
+    saveScan(month.month, state(Number(round.at(-1)[1]), false));
     onProgress(done, ranges.length);
   }
-  const span = Number(last.number - first.number) || 1;
-  const timeOf = (block) => first.time + ((last.time - first.time) * Number(block - first.number)) / span;
-  const claims = logs.map((l) => ({ number: Number(l.args.number), time: Math.round(timeOf(l.blockNumber)) })).sort((a, b) => a.number - b.number);
-  if (month.status === "closed") {
-    try {
-      localStorage.setItem(cacheKey(month.month), JSON.stringify(claims));
-    } catch {
-      // full or blocked storage: the scan is simply repeated next time
-    }
-  }
-  return claims;
+  const result = state(last.number, ended && month.status === "closed");
+  saveScan(month.month, result);
+  return timesOf(first, last, result.claims);
 }
 
 /**

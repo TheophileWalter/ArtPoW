@@ -430,7 +430,7 @@ export default {
   "privacy.always.title": "A ogni visita",
   "privacy.always.text": "Questi servizi sono necessari per mostrare il sito e leggere la blockchain. Vedono il tuo indirizzo IP.",
   "privacy.always.host": "OVH ospita il sito e può conservare registri tecnici.",
-  "privacy.always.rpc": "PublicNode trasmette le letture della blockchain Polygon.",
+  "privacy.always.rpc": "PublicNode trasmette le letture della blockchain Polygon, e Tenderly quelle dello storico delle richieste della pagina delle statistiche.",
   "privacy.always.images": "Un gateway IPFS pubblico (Filebase o, in alternativa, Pinata e poi ipfs.io) o Arweave fornisce le immagini delle opere.",
   "privacy.consent.title": "Solo con il tuo consenso",
   "privacy.consent.text": "Questi servizi vengono caricati solo se accetti. Il consenso è conservato per sei mesi e puoi revocarlo qui in qualsiasi momento.",
